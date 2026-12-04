@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+Breaking changes:
+
+- Configure scaling at the service level only, as recommended by Google. Because Cloud Run applies the lowest maximum and the highest minimum between the service and revision levels, the revision-level setting prevented scaling the service from the console or CLI without deploying a new revision. The Terraform provider keeps the revision-level scaling of existing services, which must be removed once after upgrading by running `gcloud run services update <service> --min-instances=default --max-instances=default`. Otherwise, later changes to `min_instances` and `max_instances` may have no effect.
+
+Features:
+
+- Support version `8.x` of the `google` Terraform provider.
+
 ## v1.1.0 (2026-08-05)
 
 Features:
