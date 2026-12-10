@@ -26,6 +26,12 @@ resource "google_cloud_run_v2_service" "service" {
   }
 
   template {
+    # Environment variables reference the `latest` version of those secrets, which does not change when a new version is
+    # added. The annotation does, which triggers the deployment of a new revision.
+    annotations = length(local.latest_secret_keys) > 0 ? {
+      "causa.io/secret-versions" = jsonencode(local.latest_secret_versions)
+    } : null
+
     containers {
       name  = "service"
       image = local.image
@@ -51,15 +57,15 @@ resource "google_cloud_run_v2_service" "service" {
       }
 
       dynamic "env" {
-        for_each = local.secret_environment_variables
+        for_each = local.secrets
         iterator = env_var
 
         content {
           name = env_var.key
           value_source {
             secret_key_ref {
-              secret  = local.secrets[env_var.key].id
-              version = local.secrets[env_var.key].version
+              secret  = env_var.value.id
+              version = env_var.value.version
             }
           }
         }
