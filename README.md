@@ -45,6 +45,30 @@ serviceContainer:
       path: /health
 ```
 
+### Secret environment variables
+
+Secrets from Secret Manager can be exposed as environment variables using the `google.cloudRun.secretEnvironmentVariables` configuration, where values are strings such as `my-secret` or `projects/my-project/secrets/my-secret/versions/3`. The project defaults to the current GCP project, and the version defaults to `latest`.
+
+The `secret_environment_variables` Terraform variable accepts the same strings, as well as objects with a `secret` and an optional `version`. Objects should be preferred when the secret version is managed by Terraform:
+
+```terraform
+module "my_service" {
+  # ...
+
+  secret_environment_variables = {
+    MY_KEY = {
+      secret  = google_secret_manager_secret.my_key.name
+      version = google_secret_manager_secret_version.my_key.version
+    }
+    OTHER_KEY = "my-secret/versions/3"
+  }
+}
+```
+
+When a secret version is replaced, its `name` is not known until Terraform applies the change. Passing it as a string means the secret itself is also unknown, which causes the IAM permission on the secret to be replaced, and the service to temporarily lose access to it. Passing `secret` and `version` separately avoids this.
+
+> 💡 Use the `name` of the `google_secret_manager_secret` rather than its `id` when switching from the `name` of a secret version. Both names contain the project number while the `id` contains the project ID, and changing from one to the other replaces the IAM permission.
+
 ### IAM permissions
 
 Based on the `causa.yaml` configuration, this module can also manage required permissions for the service. This includes:
@@ -53,7 +77,7 @@ Based on the `causa.yaml` configuration, this module can also manage required pe
 - Publisher permissions to Pub/Sub topics listed in `serviceContainer.outputs.eventTopics`.
 - Read and write access to Spanner databases listed in `serviceContainer.outputs.['google.spanner']`.
 - Permissions for managed Cloud Tasks queues, based on the triggers for the service (see the corresponding section).
-- Read access to secrets referenced in `google.cloudRun.secretEnvironmentVariables`.
+- Read access to secrets referenced in `google.cloudRun.secretEnvironmentVariables` and `secret_environment_variables`.
 
 Automatic definition of IAM permissions can be disabled by setting the `set_*_permissions` variables to `false`.
 

@@ -1,13 +1,17 @@
 locals {
+  # Each value is either a string, or an object with a `secret` and an optional `version`.
+  # With the latter, `secret` is parsed independently from `version`. This ensures the secret ID is known at plan time
+  # even when the version is not, which avoids needlessly replacing the IAM permission when a version is replaced.
+  # For this to work, `try` should only wrap single attributes: its entire result is unknown if any part of it is.
   secret_refs = {
     for key, secret_ref in local.secret_environment_variables : key =>
-    regex("^(?:projects\\/(?P<project>[\\w-]+)\\/secrets\\/)?(?P<secret>[\\w-]+)(?:\\/versions\\/(?P<version>latest|\\d+))?$", secret_ref)
+    regex("^(?:projects\\/(?P<project>[\\w-]+)\\/secrets\\/)?(?P<secret>[\\w-]+)(?:\\/versions\\/(?P<version>latest|\\d+))?$", try(secret_ref.secret, secret_ref))
   }
 
   secrets = {
     for key, matches in local.secret_refs : key => {
       id      = "projects/${coalesce(matches.project, local.gcp_project_id)}/secrets/${matches.secret}"
-      version = coalesce(matches.version, "latest")
+      version = coalesce(try(local.secret_environment_variables[key].version, null), matches.version, "latest")
     }
   }
 }

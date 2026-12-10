@@ -52,9 +52,20 @@ variable "environment_variables" {
 }
 
 variable "secret_environment_variables" {
-  type        = map(string)
-  description = "A map where keys are the name of environment variables, and values reference secrets. Accepted formats: `my-secret`, `projects/my-project/secrets/my-secret`, `my-secret/versions/3`, or `projects/my-project/secrets/my-secret/versions/3`. The project defaults to the current GCP project and the version defaults to `latest`. This will be merged with the `google.cloudRun.secretEnvironmentVariables` configuration."
+  // Values can be strings or objects, which `map` does not support because all its elements must have the same type.
+  type        = any
+  description = "A map where keys are the name of environment variables, and values reference secrets. Values can be strings, with the following accepted formats: `my-secret`, `projects/my-project/secrets/my-secret`, `my-secret/versions/3`, or `projects/my-project/secrets/my-secret/versions/3`. Values can also be `{ secret, version }` objects, where `secret` is `my-secret` or `projects/my-project/secrets/my-secret`, and `version` is optional. Objects should be preferred when referencing a secret version managed by Terraform, as they avoid replacing the IAM permission on the secret when its version is replaced. The project defaults to the current GCP project and the version defaults to `latest`. This will be merged with the `google.cloudRun.secretEnvironmentVariables` configuration."
   default     = {}
+
+  validation {
+    condition = var.secret_environment_variables == null ? true : alltrue([
+      for secret_ref in var.secret_environment_variables : try(
+        length(setsubtract(keys(secret_ref), ["secret", "version"])) == 0 && secret_ref.secret != null,
+        can(tostring(secret_ref))
+      )
+    ])
+    error_message = "Each value must be either a string or an object with a `secret` and an optional `version`."
+  }
 }
 
 variable "cpu_limit" {
