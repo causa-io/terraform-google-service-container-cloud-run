@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+Features:
+
+- Support `{ secret, version }` objects as values in `secret_environment_variables`, in addition to strings. This avoids replacing the IAM permission on a secret when its version is replaced.
+- Deploy a new revision of the service when a new version is added to a secret referenced in `google.cloudRun.secretEnvironmentVariables` without a version (or with `latest`). Those secrets and at least one of their versions must now exist at plan time, and the account running Terraform requires the `secretmanager.versions.get` permission. Upgrading deploys a new revision for services referencing such secrets.
+
 ## v2.0.0 (2026-12-04)
 
 Breaking changes:
