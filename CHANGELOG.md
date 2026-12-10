@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v2.1.0 (2026-12-10)
+
 Features:
 
 - Support `{ secret, version }` objects as values in `secret_environment_variables`, in addition to strings. This avoids replacing the IAM permission on a secret when its version is replaced.
