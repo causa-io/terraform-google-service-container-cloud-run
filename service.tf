@@ -26,6 +26,12 @@ resource "google_cloud_run_v2_service" "service" {
   }
 
   template {
+    # Environment variables reference the `latest` version of those secrets, which does not change when a new version is
+    # added. The annotation does, which triggers the deployment of a new revision.
+    annotations = length(local.latest_secret_keys) > 0 ? {
+      "causa.io/secret-versions" = jsonencode(local.latest_secret_versions)
+    } : null
+
     containers {
       name  = "service"
       image = local.image

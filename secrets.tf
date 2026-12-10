@@ -14,6 +14,29 @@ locals {
       version = coalesce(try(local.secret_environment_variables[key].version, null), matches.version, "latest")
     }
   }
+
+  # The environment variables for which the latest version of the secret should be looked up.
+  # This is limited to the configuration file, because its values are always known at plan time. This is not the case
+  # for the `secret_environment_variables` variable, which can reference secret versions that are yet to be created.
+  latest_secret_keys = toset([
+    for key in setsubtract(
+      try(keys(local.conf_secret_environment_variables), []),
+      try(keys(var.secret_environment_variables), [])
+    ) : key
+    if local.secrets[key].version == "latest"
+  ])
+
+  latest_secret_versions = {
+    for key, secret_version in data.google_secret_manager_secret_version.latest : key => secret_version.version
+  }
+}
+
+# Looks up the latest version of secrets, such that a new revision of the service is deployed when it changes.
+data "google_secret_manager_secret_version" "latest" {
+  for_each = local.latest_secret_keys
+
+  secret            = local.secrets[each.key].id
+  fetch_secret_data = false
 }
 
 # Grants access to the service account to read the secrets defined in the service's secret environment variables.

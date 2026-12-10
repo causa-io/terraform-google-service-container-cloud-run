@@ -49,7 +49,14 @@ serviceContainer:
 
 Secrets from Secret Manager can be exposed as environment variables using the `google.cloudRun.secretEnvironmentVariables` configuration, where values are strings such as `my-secret` or `projects/my-project/secrets/my-secret/versions/3`. The project defaults to the current GCP project, and the version defaults to `latest`.
 
-The `secret_environment_variables` Terraform variable accepts the same strings, as well as objects with a `secret` and an optional `version`. Objects should be preferred when the secret version is managed by Terraform:
+When a secret in the configuration uses the `latest` version, the module looks up the corresponding version number and stores it in the `causa.io/secret-versions` annotation of the Cloud Run revision. If a new version has been added to the secret, a new revision of the service is deployed the next time Terraform is applied. This means that:
+
+- The secret and at least one version must exist when running `terraform plan`.
+- The account running Terraform must have the `secretmanager.versions.get` permission on the secret.
+
+This does not apply to secrets passed using the `secret_environment_variables` Terraform variable, which takes precedence over the configuration. It should be used when the secret is created along with the service.
+
+The `secret_environment_variables` variable accepts the same strings, as well as objects with a `secret` and an optional `version`. Objects should be preferred when the secret version is managed by Terraform:
 
 ```terraform
 module "my_service" {
