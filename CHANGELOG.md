@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v2.2.0 (2026-12-16)
+
 Features:
 
 - Support configuring the acknowledgement deadline of Pub/Sub trigger subscriptions, using the `google.pubSub.ackDeadline` configuration, the `ackDeadline` option of a trigger, or the `pubsub_triggers_ack_deadline` variable. It still defaults to `600s`.
