@@ -8,6 +8,7 @@ locals {
       endpoint_path   = value.endpoint.path
       minimum_backoff = try(value["google.pubSub"].minimumBackoff, local.pubsub_triggers_minimum_backoff)
       maximum_backoff = try(value["google.pubSub"].maximumBackoff, local.pubsub_triggers_maximum_backoff)
+      ack_deadline    = try(value["google.pubSub"].ackDeadline, local.pubsub_triggers_ack_deadline)
       filter          = try(value["google.pubSub"]["filter"], null)
     }
     if contains(["event", "google.pubSub"], try(value.type, null)) && try(value.endpoint.type, null) == "http" && try(value.enabled, true) != false
@@ -25,7 +26,8 @@ resource "google_pubsub_subscription" "triggers" {
 
   filter = each.value.filter
 
-  ack_deadline_seconds = 600
+  # Configured as a duration (e.g. `600s`) like the backoff, but the provider expects a number of seconds.
+  ack_deadline_seconds = tonumber(trimsuffix(each.value.ack_deadline, "s"))
   expiration_policy {
     ttl = ""
   }

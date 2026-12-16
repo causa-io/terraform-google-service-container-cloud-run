@@ -128,6 +128,12 @@ variable "pubsub_triggers_maximum_backoff" {
   default     = null
 }
 
+variable "pubsub_triggers_ack_deadline" {
+  type        = string
+  description = "The acknowledgement deadline for Pub/Sub triggers, which is also how long Pub/Sub waits for the service to respond to a push request. Defaults to the `google.pubSub.ackDeadline` configuration, or `600s`."
+  default     = null
+}
+
 variable "cron_triggers_retry_count" {
   type        = number
   description = "The number of retry attempts for cron triggers. Defaults to the `google.scheduler.retryCount` configuration, or `0`."
