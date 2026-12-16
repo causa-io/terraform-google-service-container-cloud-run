@@ -114,7 +114,7 @@ How a disabled trigger is handled depends on what its underlying resource suppor
 
 This module can also create and configure Pub/Sub push subscriptions for all event triggers defined in `serviceContainer.triggers`. For this, set the `enable_[pubsub_]triggers` variable to `true`.
 
-For each trigger with `type: event` or `type: google.pubSub`, a Pub/Sub subscription for the `topic` with the push endpoint set to `endpoint.path` will be created. Pub/Sub will be configured such that calls to the service are authenticated using a dedicated service account. The exponential backoff for the retry policy can also be configured per trigger. For example, the service configuration could look something like:
+For each trigger with `type: event` or `type: google.pubSub`, a Pub/Sub subscription for the `topic` with the push endpoint set to `endpoint.path` will be created. Pub/Sub will be configured such that calls to the service are authenticated using a dedicated service account. The exponential backoff for the retry policy and the acknowledgement deadline can also be configured per trigger. For example, the service configuration could look something like:
 
 ```yaml
 serviceContainer:
@@ -128,6 +128,7 @@ serviceContainer:
       google.pubSub:
         minimumBackoff: 1s
         maximumBackoff: 100s
+        ackDeadline: 60s
         # Optional message filtering.
         filter: attributes.eventName = "someEvent"
 
@@ -136,7 +137,10 @@ google:
   pubSub:
     minimumBackoff: 10s
     maximumBackoff: 600s
+    ackDeadline: 600s
 ```
+
+The acknowledgement deadline (between `10s` and `600s`) is also how long Pub/Sub waits for the service to respond to a push request, before considering the delivery failed and retrying it. Setting it slightly above the Cloud Run request `timeout` ensures a request which is still being processed is not delivered again, while limiting how long a push request that never gets a response delays the message.
 
 > 💡 The `google.pubSub` type can be used in place of the `event` type for topics that are not managed by Causa. This allows defining triggers that will not be included in the rest of Causa event-related tooling (e.g. code generation).
 
